@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sirak Berhane — Platform Engineer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07090f;
+      --surface: rgba(15, 20, 34, 0.72);
+      --surface-hover: rgba(23, 31, 52, 0.88);
+      --border: rgba(148, 163, 184, 0.14);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --accent-3: #2dd4bf;
+      --glow: rgba(56, 189, 248, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Full-bleed 3D Canvas */
+    #neural-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle radial vignette for readability */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 72% 35%, transparent 0%, rgba(7, 9, 15, 0.55) 65%, rgba(7, 9, 15, 0.92) 100%),
+        linear-gradient(to bottom, rgba(7, 9, 15, 0.35), rgba(7, 9, 15, 0.85));
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(7, 9, 15, 0.65);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 14px var(--accent);
+      animation: pulse 2.4s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.75; }
+    }
+
+    nav {
+      display: flex;
+      gap: 28px;
+      align-items: center;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.2s ease;
+    }
+
+    nav a:hover {
+      color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #05070c;
+      font-weight: 600;
+      border: none;
+      box-shadow: 0 8px 24px -6px var(--glow);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px -4px rgba(56, 189, 248, 0.42);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-hover);
+      border-color: rgba(148, 163, 184, 0.35);
+      transform: translateY(-2px);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 104px 0 72px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 5vw, 3.85rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(120deg, #ffffff 15%, var(--accent) 55%, var(--accent-2) 95%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.08rem;
+      max-width: 580px;
+      margin-bottom: 30px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    /* 3D Scene Controls Card */
+    .sim-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .sim-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .sim-modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(7, 9, 15, 0.55);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .sim-telemetry {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--accent-3);
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    /* Sections */
+    section {
+      padding: 64px 0;
+    }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      letter-spacing: -0.02em;
+      margin-bottom: 32px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+      transform-style: preserve-3d;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(56, 189, 248, 0.35);
+      background: var(--surface-hover);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      color: var(--accent-3);
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.93rem;
+      margin-bottom: 18px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      background: rgba(148, 163, 184, 0.1);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0;
+      margin-top: 40px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-links a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    .footer-links a:hover {
+      color: var(--text);
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 72px;
+      }
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      nav a:not(.btn) {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neural-canvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header>
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-dot"></span>
+        <span>sirkb.github.io</span>
+      </a>
+      <nav>
+        <a href="#work">Systems</a>
+        <a href="#stack">Stack</a>
+        <a href="#contact" class="btn btn-ghost">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div>
+        <div class="badge">● AVAILABLE FOR  &amp; Platform ROLES</div>
+        <h1>
+          Building <span class="gradient-text">fast, reliable</span><br />
+          intelligence at scale.
+        </h1>
+        <p>
+          I’m Sirak Berhane , a Platform  Engineer focused on Platform Engineering
+          Enterprise Operational readiness, and Saas Application administration and Integration with Ai Focus. Move your
+          cursor to orbit the 3D latent space.
+        </p>
+        <div class="hero-actions">
+          <a href="#work" class="btn btn-primary">Explore Systems</a>
+          <a href="#contact" class="btn btn-ghost">Get in Touch</a>
+        </div>
+      </div>
+
+      <aside class="sim-card" aria-label="3D Latent Space Controls">
+        <div class="sim-header">
+          <span>3D TOPOLOGY ENGINE</span>
+          <span id="fps-readout">60 FPS</span>
+        </div>
+        <div class="sim-modes">
+          <button type="button" class="mode-btn active" data-mode="clusters">Latent Clusters</button>
+          <button type="button" class="mode-btn" data-mode="torus">Attention Manifold</button>
+        </div>
+        <p style="font-size: 0.84rem; color: var(--muted); margin-bottom: 12px;">
+          Drag or move pointer across the viewport to tilt camera pitch and yaw.
+        </p>
+        <div class="sim-telemetry">
+          <span id="node-count">NODES: 260</span>
+          <span id="mode-label">MODE: CLUSTERS</span>
+        </div>
+      </aside>
+    </section>
+
+    <section id="work">
+      <div class="section-label">Selected Work</div>
+      <h2>ProJect Work</h2>
+      <div class="grid-3">
+        <article class="card">
+          <div class="card-top">
+            <span>AI SECURITY</span>
+            <span>PR DIFF REVIEW</span>
+          </div>
+          <h3>AI PR Security Reviewer</h3>
+          <p>
+            Sends pull request diffs to an LLM, which returns
+            security review comments.
+          </p>
+          <div class="tags">
+            <span class="tag">GitHub</span>
+            <span class="tag">LLM</span>
+            <span class="tag">Code Review</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span>AI PLATFORM</span>
+            <span>KEDA AUTOSCALING</span>
+          </div>
+          <h3>LLMs on Kubernetes</h3>
+          <p>
+             Local Ollama deployment on a kind cluster with Terraform, Grafana
+             monitoring, and autoscaling tested under k6 load.
+          </p>
+          <div class="tags">
+            <span class="tag">Kubernetes</span>
+            <span class="tag">Terraform</span>
+            <span class="tag">Ollama</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <span>AUTOMATION</span>
+            <span>HUMAN APPROVAL</span>
+          </div>
+          <h3>Support Ticket Triage</h3>
+          <p>
+             n8n workflow that classifies support tickets and drafts replies,
+             with a human approval step.
+          </p>
+          <div class="tags">
+            <span class="tag">n8n</span>
+            <span class="tag">Gemini</span>
+            <span class="tag">Docker</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="stack">
+      <div class="section-label">Core Capabilities</div>
+      <h2>Engineering Stack</h2>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Infrastructure &amp; Automation</h3>
+          <p>Infrastructure as code with Terraform, plus Python automation on Linux.</p>
+          <div class="tags">
+            <span class="tag">Terraform</span>
+            <span class="tag">Python</span>
+            <span class="tag">Linux</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>Containers &amp; Orchestration</h3>
+          <p>Containerizing applications with Docker and running them on Kubernetes.</p>
+          <div class="tags">
+            <span class="tag">Kubernetes</span>
+            <span class="tag">Docker</span>
+          
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>Agentic AI &amp; LLM's</h3>
+          <p>Running large language models and agentic orchestration</p>
+          <div class="tags">
+            <span class="tag">Ollama</span>
+            <span class="tag">Claude</span>
+            <span class="tag">Agentic AI</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px;">
+        <div>
+          <div class="section-label" style="margin-bottom: 6px;">Collaborate</div>
+          <h2 style="margin-bottom: 6px;">Let’s build something fast and grounded.</h2>
+          <p style="margin-bottom: 0;">Open to Ai Infrastructure Engineering, applied research, and systems architecture roles.</p>
+        </div>
+        <a href="mailto:samyo223@gmail.com" class="btn btn-primary">samyo223@gmail.com</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; width: 100%; gap: 16px;">
+      <span>© <span id="year"></span> </span>
+      <div class="footer-links">
+        <a href="https://github.com" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://x.com" target="_blank" rel="noreferrer">X / Twitter</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Current year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // 3D Particle & Manifold Engine (Zero external dependencies)
+    const canvas = document.getElementById('neural-canvas');
+    const ctx = canvas.getContext('2d');
+    const fpsEl = document.getElementById('fps-readout');
+    const nodeCountEl = document.getElementById('node-count');
+    const modeLabelEl = document.getElementById('mode-label');
+    const modeButtons = document.querySelectorAll('.mode-btn');
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const NUM_POINTS = 260;
+    nodeCountEl.textContent = `NODES: ${NUM_POINTS}`;
+
+    let mode = 'clusters'; // 'clusters' | 'torus'
+    let targetYaw = 0.4;
+    let targetPitch = 0.25;
+    let yaw = targetYaw;
+    let pitch = targetPitch;
+    let autoSpin = 0;
+
+    // Precompute cluster centers for semantic latent clusters
+    const clusterCenters = [
+      { x: -150, y: -60, z: 60, color: [56, 189, 248] },
+      { x: 160, y: -40, z: -50, color: [168, 85, 247] },
+      { x: 20, y: 110, z: 80, color: [45, 212, 191] },
+      { x: -40, y: -120, z: -90, color: [129, 140, 248] }
+    ];
+
+    const points = Array.from({ length: NUM_POINTS }, (_, i) => {
+      const c = clusterCenters[i % clusterCenters.length];
+      // Gaussian-like spread via Box-Muller
+      const u1 = Math.max(1e-6, Math.random());
+      const u2 = Math.random();
+      const mag = Math.sqrt(-2 * Math.log(u1)) * 55;
+      const theta = u2 * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+
+      const clusterPos = {
+        x: c.x + mag * Math.sin(phi) * Math.cos(theta),
+        y: c.y + mag * Math.sin(phi) * Math.sin(theta),
+        z: c.z + mag * Math.cos(phi)
+      };
+
+      // Parametric torus coordinates for "Attention Manifold" mode
+      const u = (i / NUM_POINTS) * Math.PI * 2 * 7;
+      const v = ((i * 19) % NUM_POINTS) / NUM_POINTS * Math.PI * 2;
+      const majorR = 175;
+      const minorR = 58;
+      const torusPos = {
+        x: (majorR + minorR * Math.cos(v)) * Math.cos(u),
+        y: minorR * Math.sin(v) * 1.15,
+        z: (majorR + minorR * Math.cos(v)) * Math.sin(u)
+      };
+
+      return {
+        x: clusterPos.x,
+        y: clusterPos.y,
+        z: clusterPos.z,
+        clusterPos,
+        torusPos,
+        color: c.color,
+        phase: Math.random() * Math.PI * 2,
+        radius: 1.8 + Math.random() * 1.8
+      };
+    });
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Pointer parallax
+    window.addEventListener('pointermove', (e) => {
+      const nx = (e.clientX / Math.max(1, width)) * 2 - 1;
+      const ny = (e.clientY / Math.max(1, height)) * 2 - 1;
+      targetYaw = nx * 1.35;
+      targetPitch = ny * 0.85;
+    });
+
+    // Mode switcher
+    modeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = btn.dataset.mode;
+        modeButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        modeLabelEl.textContent = `MODE: ${mode.toUpperCase()}`;
+      });
+    });
+
+    function project3D(x, y, z, cosY, sinY, cosX, sinX) {
+      // Rotate around Y
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+
+      // Rotate around X
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+
+      const fov = 560;
+      const depth = z2 + 520;
+      const scale = fov / Math.max(80, depth);
+
+      // Bias slightly right on desktop so hero text stays crisp
+      const centerX = width > 900 ? width * 0.63 : width * 0.5;
+      const centerY = height * 0.48;
+
+      return {
+        sx: centerX + x1 * scale,
+        sy: centerY + y2 * scale,
+        z2,
+        scale
+      };
+    }
+
+    let lastTime = performance.now();
+    let frameCount = 0;
+    let fpsAccum = 0;
+
+    function render(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      frameCount++;
+      fpsAccum += dt;
+      if (fpsAccum >= 0.5) {
+        const fps = Math.round(frameCount / fpsAccum);
+        fpsEl.textContent = `${fps} FPS`;
+        frameCount = 0;
+        fpsAccum = 0;
+      }
+
+      autoSpin += dt * 0.24;
+      yaw += (targetYaw + autoSpin - yaw) * Math.min(1, dt * 5);
+      pitch += (targetPitch - pitch) * Math.min(1, dt * 5);
+
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+      const cosX = Math.cos(pitch);
+      const sinX = Math.sin(pitch);
+
+      ctx.clearRect(0, 0, width, height);
+
+      const projected = new Array(NUM_POINTS);
+      const lerpRate = Math.min(1, dt * 4.5);
+
+      for (let i = 0; i < NUM_POINTS; i++) {
+        const p = points[i];
+        const goal = mode === 'torus' ? p.torusPos : p.clusterPos;
+
+        p.x += (goal.x - p.x) * lerpRate;
+        p.y += (goal.y - p.y) * lerpRate;
+        p.z += (goal.z - p.z) * lerpRate;
+
+        const wobbleY = Math.sin(now * 0.0014 + p.phase) * 5;
+        const proj = project3D(p.x, p.y + wobbleY, p.z, cosY, sinY, cosX, sinX);
+        projected[i] = { ...proj, color: p.color, radius: p.radius };
+      }
+
+      // Draw sparse 3D connections between nearby projected nodes
+      const maxDistSq = 82 * 82;
+      ctx.lineWidth = 0.8;
+      for (let i = 0; i < NUM_POINTS; i++) {
+        const a = projected[i];
+        if (a.scale < 0.45) continue;
+        for (let j = i + 1; j < NUM_POINTS; j++) {
+          const b = projected[j];
+          if (b.scale < 0.45) continue;
+          const dx = a.sx - b.sx;
+          const dy = a.sy - b.sy;
+          const dSq = dx * dx + dy * dy;
+          if (dSq < maxDistSq) {
+            const alpha = (1 - Math.sqrt(dSq) / 82) * 0.16 * Math.min(1, a.scale);
+            ctx.strokeStyle = `rgba(${a.color[0]}, ${a.color[1]}, ${a.color[2]}, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Sort back-to-front by z2 for clean depth occlusion
+      const order = projected
+        .map((item, idx) => ({ item, idx }))
+        .sort((a, b) => b.item.z2 - a.item.z2);
+
+      for (const { item } of order) {
+        const alpha = Math.max(0.15, Math.min(0.95, item.scale * 0.82));
+        const r = Math.max(1, item.radius * item.scale);
+        ctx.fillStyle = `rgba(${item.color[0]}, ${item.color[1]}, ${item.color[2]}, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(item.sx, item.sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
